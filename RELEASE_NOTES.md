@@ -1,5 +1,11 @@
 # Release Notes
 
+## 7.2.3 (2026-11-29)
+
+### Fixed
+
+- **ANSI-styled emoji cells retain their final characters.** Upgraded `smartwrap` to `^4.0.1`, fixing a UTF-16 offset mismatch that dropped trailing text or split surrogate pairs whenever ANSI escape sequences and astral Unicode characters appeared together. Added integration coverage for styled text and trailing emoji (#138; tecfu/smartwrap#29).
+
 ## 7.2.2 (2026-11-16)
 
 ### Fixed
