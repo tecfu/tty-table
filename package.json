@@ -60,7 +60,7 @@
     "breakword": "^2.1.0",
     "chalk": "^4.1.2",
     "csv": "^6.3.11",
-    "smartwrap": "^4.0.0",
+    "smartwrap": "^4.0.1",
     "strip-ansi": "^6.0.1",
     "yargs": "^17.7.2",
     "zod": "^4.6.5"
