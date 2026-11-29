@@ -19,6 +19,14 @@ describe("smartwrap v4 integration", () => {
     expect(truncate("abcdefghijk", { truncate: "…" }, 10)).toBe("abcdefghi…")
   })
 
+  it("preserves ANSI-styled astral text that fits", () => {
+    const styled = "\u001b[32mok\u001b[39m 👍 all tests passed"
+    const trailingEmoji = "a\u001b[31mb😀"
+
+    expect(wrap(styled, {}, 40)).toBe(styled)
+    expect(wrap(trailingEmoji, {}, 10)).toBe(trailingEmoji)
+  })
+
   it("does not truncate text that already fits", () => {
     expect(truncate("abcdef", { truncate: "…" }, 10)).toBe("abcdef")
   })
