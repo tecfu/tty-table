@@ -1,5 +1,5 @@
 import { allocateProportionalWidths, truncate, wrap } from "../src/format"
-import { displayWidth } from "../src/ansi"
+import { displayWidth, fitGraphemesToOneCell } from "../src/ansi"
 import { wrapCellText } from "../src/format"
 
 describe("proportional column allocation", () => {
@@ -56,6 +56,30 @@ describe("breakword width vs legacy wcwidth disagreements", () => {
     const lines = out.split("\n")
     expect(lines.every((line) => displayWidth(line) <= 4)).toBe(true)
     expect(out).toContain("⚡")
+  })
+})
+
+describe("ANSI display width", () => {
+  it("ignores OSC 8 hyperlink controls when measuring visible text", () => {
+    const hyperlink = "\u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\"
+    expect(displayWidth(hyperlink)).toBe(4)
+  })
+
+  it("ignores OSC 8 controls terminated by BEL", () => {
+    const hyperlink = "\u001b]8;;https://example.com\u0007link\u001b]8;;\u0007"
+    expect(displayWidth(hyperlink)).toBe(4)
+    expect(wrap(hyperlink, {}, 4)).toBe(hyperlink)
+  })
+
+  it("wraps or truncates the label without splitting an OSC 8 sequence", () => {
+    const hyperlink = "\u001b]8;id=docs;https://example.com\u001b\\abcdef\u001b]8;;\u001b\\"
+    expect(wrap(hyperlink, {}, 3)).toBe("abc\ndef")
+    expect(truncate(hyperlink, { truncate: "…" }, 4)).toBe("abc…")
+  })
+
+  it("preserves OSC 8 controls when fitting an emoji to a one-cell column", () => {
+    const hyperlink = "\u001b]8;;https://example.com\u001b\\😀\u001b]8;;\u001b\\"
+    expect(fitGraphemesToOneCell(hyperlink, "?")).toBe("\u001b]8;;https://example.com\u001b\\?\u001b]8;;\u001b\\")
   })
 })
 
