@@ -1,5 +1,5 @@
 import smartwrap from "smartwrap"
-import { displayWidth, fitGraphemesToOneCell, replaceVisible } from "./ansi"
+import { displayWidth, fitGraphemesToOneCell, replaceVisible, stripHyperlinks } from "./ansi"
 
 const addPadding = (config: any, width: number) => {
   return width + config.paddingLeft + config.paddingRight
@@ -257,7 +257,7 @@ export const truncate = (str: string, cellOptions: any, maxWidth: number) => {
       marker = ""
       markerWidth = 0
     } else {
-      marker = smartwrap(marker, {
+      marker = smartwrap(stripHyperlinks(marker), {
         width: maxWidth - 1,
         breakword: true,
         trim: false
@@ -267,7 +267,8 @@ export const truncate = (str: string, cellOptions: any, maxWidth: number) => {
   }
 
   // @TODO give user option to decide if they want to break words on wrapping
-  str = smartwrap(str, {
+  // A truncated hyperlink could leave the rest of the row clickable.
+  str = smartwrap(stripHyperlinks(str), {
     width: maxWidth - markerWidth,
     // smartwrap defaults to two cells. Only override that when the whole
     // text area is one cell; wider cells retain their existing output.
@@ -279,6 +280,13 @@ export const truncate = (str: string, cellOptions: any, maxWidth: number) => {
 }
 
 export const wrap = (str: string, cellOptions: any, innerWidth: number) => {
+  // smartwrap can split an OSC 8 URL across rows. Keep links that fit
+  // intact and wrap just the visible label when a line break is needed.
+  if (str.includes("\u001B]8;")) {
+    if (!str.includes("\n") && displayWidth(str) <= innerWidth) return str
+    str = stripHyperlinks(str)
+  }
+
   const outstring = smartwrap(str, {
     errorChar: cellOptions.defaultErrorValue,
     minWidth: 1,

@@ -20,6 +20,15 @@ describe("typed table core", () => {
     expect(displayWidth(value)).toBe(4)
   })
 
+  it("sizes a rendered OSC 8 cell from its visible label", () => {
+    const hyperlink = "\u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\"
+    const output = Table(["target"], [[hyperlink]]).render()
+    const plain = Table(["target"], [["link"]]).render()
+
+    expect(output).toContain(hyperlink)
+    expect(stripAnsi(output)).toBe(stripAnsi(plain))
+  })
+
   it("measures emoji and combining marks using breakword width semantics", () => {
     expect(displayWidth("😀a")).toBe(3)
     expect(displayWidth("e\u0301")).toBe(1)

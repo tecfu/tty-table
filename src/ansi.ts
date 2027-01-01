@@ -1,7 +1,10 @@
 import breakword from "breakword"
 
-// eslint-disable-next-line no-control-regex -- matching the ESC CSI sequence is the point of this module
-const ANSI = /\u001B\[[0-?]*[ -/]*[@-~]/g
+// eslint-disable-next-line no-control-regex -- match ESC CSI sequences
+const CSI = /\u001B\[[0-?]*[ -/]*[@-~]/
+// eslint-disable-next-line no-control-regex -- OSC 8 hyperlinks end in BEL or ST
+const OSC8 = /\u001B\]8;[^\u0007\u001B;]*;[^\u0007\u001B]*(?:\u0007|\u001B\\)/g
+const ANSI = new RegExp(CSI.source + "|" + OSC8.source, "g")
 
 const codes: Record<string, string> = {
   reset: "0", bold: "1", dim: "2", italic: "3", underline: "4", inverse: "7", hidden: "8", strikethrough: "9",
@@ -10,6 +13,7 @@ const codes: Record<string, string> = {
 }
 
 export const stripAnsi = (value: string): string => value.replace(ANSI, "")
+export const stripHyperlinks = (value: string): string => value.replace(OSC8, "")
 
 // Terminal width is a grapheme property: a ZWJ emoji sequence such as a
 // family emoji occupies one displayed glyph, not the sum of its code points.
@@ -88,10 +92,9 @@ export const displayWidth = (value: string): number => {
   return widest
 }
 
-// Preserve CSI sequences while working in the visible string's grapheme
-// coordinates, including when a style change occurs inside a grapheme.
-// eslint-disable-next-line no-control-regex -- matching ANSI CSI sequences
-const ANSI_PART = /(\u001B\[[0-?]*[ -/]*[@-~])/g
+// Preserve CSI and OSC 8 sequences while working in the visible string's
+// grapheme coordinates, including when a style change occurs inside a grapheme.
+const ANSI_PART = new RegExp(`(${ANSI.source})`, "g")
 
 /** Replace graphemes too wide for a one-cell column without splitting them. */
 export const fitGraphemesToOneCell = (value: string, replacement: string): string => {
